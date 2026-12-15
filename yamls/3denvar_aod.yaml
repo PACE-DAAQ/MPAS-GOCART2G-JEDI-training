@@ -1,0 +1,188 @@
+# 3DEnVar for AOD with MPAS-GOCART2G (background-error covariance from an ensemble, with localization).
+# Template: fill in the @TOKENS@ with  bash yamls/render_yaml.sh yamls/3denvar_aod.yaml > 3denvar_aod.yaml
+#
+# Run:  mpiexec $BUILD_DIR/bin/mpasjedi_variational.x 3denvar_aod.yaml 3denvar.log
+
+# ---------------------------------------------------------------------------
+# Reusable blocks (keys starting with "_" are ignored by JEDI)
+# ---------------------------------------------------------------------------
+_aod crtm operator: &aodCRTM
+  name: AodCRTM
+  Absorbers: [H2O, O3]
+  obs options: &aodCRTMOptions
+    CoefficientPath: @CRTM_COEFFS@
+    EndianType: little_endian
+    AerosolCoeff_File: AerosolCoeff.nc4
+    AerosolCoeff_Format: netCDF
+    AerosolOption: aerosols_gocart2g_mpas
+    model units coeff: 1e9
+
+_geometry: &geometry
+  nml_file: ./namelist.atmosphere_@MESH_RES@
+  streams_file: ./streams.atmosphere_@MESH_RES@
+  deallocate non-da fields: true
+
+# The 20 aerosol species that the analysis is allowed to change
+_aerosols: &aerosols [
+  mass_fraction_of_hydrophobic_black_carbon_in_air, mass_fraction_of_hydrophilic_black_carbon_in_air,
+  mass_fraction_of_hydrophobic_brown_carbon_in_air, mass_fraction_of_hydrophilic_brown_carbon_in_air,
+  mass_fraction_of_hydrophobic_organic_carbon_in_air, mass_fraction_of_hydrophilic_organic_carbon_in_air,
+  mass_fraction_of_dust001_in_air, mass_fraction_of_dust002_in_air, mass_fraction_of_dust003_in_air,
+  mass_fraction_of_dust004_in_air, mass_fraction_of_dust005_in_air,
+  mass_fraction_of_sea_salt001_in_air, mass_fraction_of_sea_salt002_in_air, mass_fraction_of_sea_salt003_in_air,
+  mass_fraction_of_sea_salt004_in_air, mass_fraction_of_sea_salt005_in_air,
+  mass_fraction_of_sulfate_in_air,
+  mass_fraction_of_nitrate001_in_air, mass_fraction_of_nitrate002_in_air, mass_fraction_of_nitrate003_in_air ]
+
+# ---------------------------------------------------------------------------
+# 1. The cost function J(x) = Jb + Jo
+# ---------------------------------------------------------------------------
+cost function:
+  cost type: 3D-Var
+  time window:
+    begin: @WINDOW_BEGIN@
+    length: @WINDOW_LENGTH@
+  geometry: *geometry
+  analysis variables: *aerosols
+
+  # x_b: the background (a 6-hour MPAS-GOCART2G forecast)
+  background:
+    date: &analysisDate @ANA_DATE@
+    filename: @CASE_DATA@/bg/mpasout.@ANA_FILEDATE@.nc
+    state variables: [
+      air_temperature, water_vapor_mixing_ratio_wrt_moist_air, eastward_wind, northward_wind,
+      air_pressure_at_surface, air_potential_temperature, dry_air_density, u,
+      water_vapor_mixing_ratio_wrt_dry_air, air_pressure, air_pressure_levels, relative_humidity,
+      landmask, seaice_fraction, snowc, skin_temperature_at_surface, ivgtyp, isltyp, snowh,
+      vegetation_area_fraction, air_temperature_at_2m, water_vapor_mixing_ratio_wrt_moist_air_at_2m,
+      eastward_wind_at_10m, northward_wind_at_10m, lai, smois, tslb, pressure_p,
+      mass_fraction_of_hydrophobic_black_carbon_in_air, mass_fraction_of_hydrophilic_black_carbon_in_air,
+      mass_fraction_of_hydrophobic_brown_carbon_in_air, mass_fraction_of_hydrophilic_brown_carbon_in_air,
+      mass_fraction_of_hydrophobic_organic_carbon_in_air, mass_fraction_of_hydrophilic_organic_carbon_in_air,
+      mass_fraction_of_dust001_in_air, mass_fraction_of_dust002_in_air, mass_fraction_of_dust003_in_air,
+      mass_fraction_of_dust004_in_air, mass_fraction_of_dust005_in_air,
+      mass_fraction_of_sea_salt001_in_air, mass_fraction_of_sea_salt002_in_air, mass_fraction_of_sea_salt003_in_air,
+      mass_fraction_of_sea_salt004_in_air, mass_fraction_of_sea_salt005_in_air,
+      mass_fraction_of_sulfate_in_air,
+      mass_fraction_of_nitrate001_in_air, mass_fraction_of_nitrate002_in_air, mass_fraction_of_nitrate003_in_air ]
+
+  # B: ENSEMBLE background-error covariance, B = L o (X X^T)
+  #    X = ensemble perturbations (members minus their mean), L = localization (BUMP_NICAS block)
+  background error:
+    covariance model: ensemble
+    localization:
+      localization method: SABER
+      saber central block:
+        saber block name: BUMP_NICAS
+        active variables: *aerosols
+        read:
+          io:
+            data directory: @CASE_DATA@/bump/loc
+            files prefix: @LOC_PREFIX@
+          drivers:
+            multivariate strategy: duplicated   # same localization for every species
+            read local nicas: true
+    members from template:
+      template:
+        date: *analysisDate
+        filename: @CASE_DATA@/ens/mem%iMember%/mpasout.@ANA_FILEDATE@.nc
+        stream name: ensemble
+        # Members must carry the full meteorology + aerosol state, even though only aerosols are analysed.
+        state variables: [
+          water_vapor_mixing_ratio_wrt_moist_air, air_pressure_at_surface, air_temperature,
+          northward_wind, eastward_wind,
+          mass_fraction_of_hydrophobic_black_carbon_in_air, mass_fraction_of_hydrophilic_black_carbon_in_air,
+          mass_fraction_of_hydrophobic_brown_carbon_in_air, mass_fraction_of_hydrophilic_brown_carbon_in_air,
+          mass_fraction_of_hydrophobic_organic_carbon_in_air, mass_fraction_of_hydrophilic_organic_carbon_in_air,
+          mass_fraction_of_dust001_in_air, mass_fraction_of_dust002_in_air, mass_fraction_of_dust003_in_air,
+          mass_fraction_of_dust004_in_air, mass_fraction_of_dust005_in_air,
+          mass_fraction_of_sea_salt001_in_air, mass_fraction_of_sea_salt002_in_air, mass_fraction_of_sea_salt003_in_air,
+          mass_fraction_of_sea_salt004_in_air, mass_fraction_of_sea_salt005_in_air,
+          mass_fraction_of_sulfate_in_air,
+          mass_fraction_of_nitrate001_in_air, mass_fraction_of_nitrate002_in_air, mass_fraction_of_nitrate003_in_air ]
+      pattern: "%iMember%"
+      start: 1
+      zero padding: 3
+      nmembers: @NMEMBERS@
+
+  # y and R: the observations and their errors
+  observations:
+    observers:
+
+    # ---- PACE OCI 550 nm: ASSIMILATED ----
+    - obs space:
+        name: oci_uaa_aod
+        obsdatain:
+          engine:
+            type: H5File
+            obsfile: @OBS_DIR@/oci_uaa_pace_aod_obs_@ANA_YMDH@.h5
+        obsdataout:
+          engine:
+            type: H5File
+            obsfile: ./diag/diag_oci_uaa_aod_@ANA_YMDH@.h5
+        simulated variables: [aerosolOpticalDepth]
+        channels: 4                       # 550 nm only
+      obs error:
+        covariance model: diagonal        # R is diagonal: errors of different pixels are independent
+      obs operator:
+        <<: *aodCRTM
+        obs options:
+          <<: *aodCRTMOptions
+          Sensor_ID: v.oci_uaa
+      obs filters:
+      - filter: PreQC
+        maxvalue: 1
+      - filter: Bounds Check
+        filter variables:
+        - name: aerosolOpticalDepth
+          channels: 4
+        minvalue: 0.0
+        maxvalue: 4.9
+      - filter: Gaussian Thinning         # keep about one pixel per 30 km
+        horizontal_mesh: 30.0
+      - filter: Background Check          # reject obs far from the background: |y - H(x_b)| > 5 * error
+        filter variables:
+        - name: aerosolOpticalDepth
+          channels: 4
+        threshold: 5.0
+
+    # ---- AERONET: MONITORED ONLY (used to check the analysis, not assimilated) ----
+    - obs space:
+        name: aeronet_aod
+        obsdatain:
+          engine:
+            type: H5File
+            obsfile: @OBS_DIR@/aeronet_l20_aod_obs_@ANA_YMDH@.h5
+        obsdataout:
+          engine:
+            type: H5File
+            obsfile: ./diag/diag_aeronet_aod_@ANA_YMDH@.h5
+        simulated variables: [aerosolOpticalDepth]
+        channels: 1-8
+      monitoring only: true
+      obs error:
+        covariance model: diagonal
+      obs operator:
+        <<: *aodCRTM
+        obs options:
+          <<: *aodCRTMOptions
+          Sensor_ID: v.aeronet
+
+# ---------------------------------------------------------------------------
+# 2. How to minimize J(x)
+# ---------------------------------------------------------------------------
+variational:
+  minimizer:
+    algorithm: DRPCG
+  iterations:
+  - geometry: *geometry
+    ninner: 60                       # number of inner-loop iterations
+    gradient norm reduction: 1e-3    # ... or stop earlier when the gradient is 1000x smaller
+
+# ---------------------------------------------------------------------------
+# 3. Where to write the analysis x_a
+# ---------------------------------------------------------------------------
+output:
+  analysis:
+    filename: ./an/an.$Y-$M-$D_$h.$m.$s.nc
+    stream name: analysis

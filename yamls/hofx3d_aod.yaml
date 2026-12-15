@@ -1,0 +1,117 @@
+# HofX3D for AOD with MPAS-GOCART2G.
+# Template: fill in the @TOKENS@ with  bash yamls/render_yaml.sh yamls/hofx3d_aod.yaml > hofx3d_aod.yaml
+#
+# Run:  mpiexec $BUILD_DIR/bin/mpasjedi_hofx3d.x hofx3d_aod.yaml hofx3d.log
+
+# ---------------------------------------------------------------------------
+# Reusable blocks ("anchors"). A key that starts with "_" is ignored by JEDI;
+# "&name" defines an anchor and "*name" (or "<<: *name") reuses it.
+# ---------------------------------------------------------------------------
+_aod crtm operator: &aodCRTM
+  name: AodCRTM
+  Absorbers: [H2O, O3]
+  obs options: &aodCRTMOptions
+    CoefficientPath: @CRTM_COEFFS@
+    EndianType: little_endian
+    AerosolCoeff_File: AerosolCoeff.nc4      # baseline CRTM aerosol look-up table
+    AerosolCoeff_Format: netCDF
+    AerosolOption: aerosols_gocart2g_mpas    # the 20 GOCART2G species carried by MPAS
+    model units coeff: 1e9                   # MPAS: kg/kg  ->  UFO expects ug/kg
+
+# ---------------------------------------------------------------------------
+# Where and when
+# ---------------------------------------------------------------------------
+time window:
+  begin: @WINDOW_BEGIN@
+  length: @WINDOW_LENGTH@
+
+geometry:
+  nml_file: ./namelist.atmosphere_@MESH_RES@
+  streams_file: ./streams.atmosphere_@MESH_RES@
+  deallocate non-da fields: true
+
+# ---------------------------------------------------------------------------
+# The model state x (the background forecast)
+# ---------------------------------------------------------------------------
+state:
+  date: @ANA_DATE@
+  filename: @CASE_DATA@/bg/mpasout.@ANA_FILEDATE@.nc
+  state variables: [
+    # meteorology
+    air_temperature, water_vapor_mixing_ratio_wrt_moist_air, eastward_wind, northward_wind,
+    air_pressure_at_surface, air_potential_temperature, dry_air_density, u,
+    water_vapor_mixing_ratio_wrt_dry_air, air_pressure, air_pressure_levels, relative_humidity,
+    # surface fields
+    landmask, seaice_fraction, snowc, skin_temperature_at_surface, ivgtyp, isltyp, snowh,
+    vegetation_area_fraction, air_temperature_at_2m, water_vapor_mixing_ratio_wrt_moist_air_at_2m,
+    eastward_wind_at_10m, northward_wind_at_10m, lai, smois, tslb, pressure_p,
+    # GOCART2G aerosols (mass mixing ratio, kg/kg)
+    mass_fraction_of_hydrophobic_black_carbon_in_air, mass_fraction_of_hydrophilic_black_carbon_in_air,
+    mass_fraction_of_hydrophobic_brown_carbon_in_air, mass_fraction_of_hydrophilic_brown_carbon_in_air,
+    mass_fraction_of_hydrophobic_organic_carbon_in_air, mass_fraction_of_hydrophilic_organic_carbon_in_air,
+    mass_fraction_of_dust001_in_air, mass_fraction_of_dust002_in_air, mass_fraction_of_dust003_in_air,
+    mass_fraction_of_dust004_in_air, mass_fraction_of_dust005_in_air,
+    mass_fraction_of_sea_salt001_in_air, mass_fraction_of_sea_salt002_in_air, mass_fraction_of_sea_salt003_in_air,
+    mass_fraction_of_sea_salt004_in_air, mass_fraction_of_sea_salt005_in_air,
+    mass_fraction_of_sulfate_in_air,
+    mass_fraction_of_nitrate001_in_air, mass_fraction_of_nitrate002_in_air, mass_fraction_of_nitrate003_in_air ]
+
+# ---------------------------------------------------------------------------
+# The observations y and how to simulate them
+# ---------------------------------------------------------------------------
+observations:
+  observers:
+
+  # ---- PACE OCI (Unified Aerosol Algorithm), all 9 wavelengths ----
+  - obs space:
+      name: oci_uaa_aod
+      obsdatain:
+        engine:
+          type: H5File
+          obsfile: @OBS_DIR@/oci_uaa_pace_aod_obs_@ANA_YMDH@.h5
+      obsdataout:
+        engine:
+          type: H5File
+          obsfile: ./hofx/hofx_oci_uaa_aod_@ANA_YMDH@.h5
+      simulated variables: [aerosolOpticalDepth]
+      channels: 1-9
+    obs operator:
+      <<: *aodCRTM
+      obs options:
+        <<: *aodCRTMOptions
+        Sensor_ID: v.oci_uaa
+    obs filters:
+    - filter: PreQC                     # keep only the flags we trust (see the product documentation)
+      maxvalue: 1
+    - filter: Bounds Check              # remove unphysical retrievals
+      filter variables:
+      - name: aerosolOpticalDepth
+        channels: 1-9
+      minvalue: 0.0
+      maxvalue: 4.9
+
+  # ---- AERONET Level 2.0, 8 wavelengths (ground truth) ----
+  - obs space:
+      name: aeronet_aod
+      obsdatain:
+        engine:
+          type: H5File
+          obsfile: @OBS_DIR@/aeronet_l20_aod_obs_@ANA_YMDH@.h5
+      obsdataout:
+        engine:
+          type: H5File
+          obsfile: ./hofx/hofx_aeronet_aod_@ANA_YMDH@.h5
+      simulated variables: [aerosolOpticalDepth]
+      channels: 1-8
+    obs operator:
+      <<: *aodCRTM
+      obs options:
+        <<: *aodCRTMOptions
+        Sensor_ID: v.aeronet
+    obs filters:
+    - filter: Bounds Check
+      filter variables:
+      - name: aerosolOpticalDepth
+        channels: 1-8
+      minvalue: 0.0
+      maxvalue: 4.9
