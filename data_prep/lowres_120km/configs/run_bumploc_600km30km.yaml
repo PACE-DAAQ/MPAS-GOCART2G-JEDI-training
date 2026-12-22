@@ -1,0 +1,70 @@
+# 3DEnVar localization for the 120 km tutorial case: same as r6 (bumploc_600km30km).
+# Recipe: /glade/campaign/ncar/nmmm0081/input/jedi/bump/60km/localization/loc_600km30km/bumploc.yaml
+# (explicit support radii, one operator for all variables), on x1.40962 and with the aerosol variables.
+geometry:
+  nml_file: ./namelist.atmosphere_120km
+  streams_file: ./streams.atmosphere_120km
+  deallocate non-da fields: true
+  bump vunit: height
+background:
+  state variables: &vars [ mass_fraction_of_hydrophobic_black_carbon_in_air, mass_fraction_of_hydrophilic_black_carbon_in_air, mass_fraction_of_hydrophobic_brown_carbon_in_air, mass_fraction_of_hydrophilic_brown_carbon_in_air, mass_fraction_of_hydrophobic_organic_carbon_in_air, mass_fraction_of_hydrophilic_organic_carbon_in_air, mass_fraction_of_dust001_in_air, mass_fraction_of_dust002_in_air, mass_fraction_of_dust003_in_air, mass_fraction_of_dust004_in_air, mass_fraction_of_dust005_in_air, mass_fraction_of_sea_salt001_in_air, mass_fraction_of_sea_salt002_in_air, mass_fraction_of_sea_salt003_in_air, mass_fraction_of_sea_salt004_in_air, mass_fraction_of_sea_salt005_in_air, mass_fraction_of_sulfate_in_air, mass_fraction_of_nitrate001_in_air, mass_fraction_of_nitrate002_in_air, mass_fraction_of_nitrate003_in_air ]
+  filename: /glade/derecho/scratch/swei/tutorial_lowres/case120/bg/mpasout.2024-07-22_18.00.00.nc
+  date: &date '2024-07-22T18:00:00Z'
+  stream name: control
+  transform model to analysis: false
+background error:
+  covariance model: SABER
+  saber central block:
+    saber block name: BUMP_NICAS
+    active variables: *vars
+    calibration:
+      io:
+        data directory: ./loc
+        files prefix: bumploc_600km30km
+      drivers:
+        multivariate strategy: duplicated
+        compute nicas: true
+        write local nicas: true
+        write global nicas: true
+        write nicas grids: true
+        internal dirac test: true
+      sampling:
+        computation grid size: 4096     # 120 km (40962 cells), as noted in the 60 km recipe
+      nicas:
+        resolution: 8.0
+        max horizontal grid size: 40962
+        explicit length-scales: true
+        horizontal length-scale:
+        - groups: [common]
+          value: 600.0e3
+        vertical length-scale:
+        - groups: [common]
+          value: 30.0e3
+      dirac:
+      - longitude: -120.0
+        latitude: 57.0
+        level: 36
+        variable: mass_fraction_of_hydrophilic_organic_carbon_in_air
+      - longitude: 10.0
+        latitude: 22.0
+        level: 36
+        variable: mass_fraction_of_hydrophilic_organic_carbon_in_air
+      - longitude: 110.0
+        latitude: 35.0
+        level: 36
+        variable: mass_fraction_of_hydrophilic_organic_carbon_in_air
+      - longitude: -20.0
+        latitude: -15.0
+        level: 36
+        variable: mass_fraction_of_hydrophilic_organic_carbon_in_air
+      output model files:
+      - parameter: nicas_norm
+        file:
+          filename: ./loc/bumploc_600km30km.nicas_norm.nc
+          date: *date
+          stream name: control
+      - parameter: dirac_nicas
+        file:
+          filename: ./loc/bumploc_600km30km.dirac_nicas.nc
+          date: *date
+          stream name: control
