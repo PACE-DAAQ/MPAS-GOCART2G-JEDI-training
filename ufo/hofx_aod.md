@@ -152,6 +152,8 @@ obs operator:
     EndianType: little_endian
     AerosolCoeff_File: AerosolCoeff.nc4       # the aerosol LUT (see the table above)
     AerosolCoeff_Format: netCDF
+    SpcCoeff_Format: netCDF                   # the sensor files are netCDF (.nc); the default is Binary (.bin)
+    TauCoeff_Format: netCDF
     AerosolOption: aerosols_gocart2g_mpas     # the model species to use
     model units coeff: 1e9                    # unit conversion, see below
 ```
@@ -160,6 +162,7 @@ obs operator:
 |---|---|
 | `Sensor_ID` | The instrument. Its CRTM file (`<Sensor_ID>.SpcCoeff.nc`) lists the wavelengths of the channels. It must match the observation file (see the converter table in [](../obs/ioda_format_converters.ipynb)). |
 | `AerosolCoeff_File` | The aerosol LUT. The name also sets the aerosol model. |
+| `SpcCoeff_Format`, `TauCoeff_Format` | File format of the sensor coefficient files. The default is `Binary`, which makes CRTM look for `<Sensor_ID>.SpcCoeff.bin`; our files are netCDF, so set both to `netCDF`. Forgetting this gives `CRTM_Init(FAILURE) : Error loading SpcCoeff data`. |
 | `Aerosol_Model` | Only needed for `GOCART-GEOS5` and `NAAPS`, to switch on the RH dependence. |
 | `AerosolOption` | Which model species are read and passed to CRTM. |
 | `model units coeff` | Factor that converts the model's aerosol units to what UFO expects (µg kg⁻¹). MPAS-GOCART2G stores kg kg⁻¹, so the factor is 10⁹. **If this is wrong, AOD will be off by orders of magnitude.** |
@@ -170,7 +173,7 @@ The file `yamls/hofx3d_aod.yaml` in this repository computes H(x) for PACE OCI a
 
 | Section | What it says |
 |---|---|
-| `time window` | Use observations from 21 UTC to 03 UTC (a 6-hour window centred on the analysis time). |
+| `time window` | Use observations from a 6-hour window centred on the analysis time (15–21 UTC for the 120 km case, 21–03 UTC for the 60 km case). |
 | `geometry` | The MPAS mesh, through the MPAS namelist and streams files. |
 | `state` | The model state x: the background file and the variables to read (meteorology, surface, 20 aerosol species). |
 | `observations` → `observers` | One entry per observation type: the input/output files, the channels, the operator and the filters. |
@@ -181,9 +184,9 @@ One observer looks like this:
 - obs space:
     name: oci_uaa_aod
     obsdatain:
-      engine: {type: H5File, obsfile: <obs folder>/oci_uaa_pace_aod_obs_2024081300.h5}
+      engine: {type: H5File, obsfile: <obs folder>/oci_uaa_pace_aod_obs_<YYYYMMDDHH>.h5}
     obsdataout:
-      engine: {type: H5File, obsfile: ./hofx/hofx_oci_uaa_aod_2024081300.h5}
+      engine: {type: H5File, obsfile: ./hofx/hofx_oci_uaa_aod_<YYYYMMDDHH>.h5}
     simulated variables: [aerosolOpticalDepth]
     channels: 1-9                         # all 9 OCI wavelengths
   obs operator:
@@ -252,8 +255,8 @@ The output files in `hofx/` are IODA files with extra groups:
 A minimal Python check of O − B at 550 nm (OCI channel 4):
 
 ```python
-import numpy as np, xarray as xr
-f = xr.open_datatree('hofx/hofx_oci_uaa_aod_2024081300.h5')
+import os, numpy as np, xarray as xr
+f = xr.open_datatree(f"hofx/hofx_oci_uaa_aod_{os.environ['ANA_YMDH']}.h5")   # ANA_YMDH comes from case_settings.sh
 y   = f['ObsValue']['aerosolOpticalDepth'].sel(Channel=4).values
 hx  = f['hofx']['aerosolOpticalDepth'].sel(Channel=4).values
 qc  = f['EffectiveQC']['aerosolOpticalDepth'].sel(Channel=4).values

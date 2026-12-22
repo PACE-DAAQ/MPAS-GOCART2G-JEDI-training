@@ -14,6 +14,8 @@ _aod crtm operator: &aodCRTM
     EndianType: little_endian
     AerosolCoeff_File: AerosolCoeff.nc4
     AerosolCoeff_Format: netCDF
+    SpcCoeff_Format: netCDF                  # v.<sensor>.SpcCoeff.nc (default is Binary)
+    TauCoeff_Format: netCDF                  # v.<sensor>.TauCoeff.nc (default is Binary)
     AerosolOption: aerosols_gocart2g_mpas
     model units coeff: 1e9
 

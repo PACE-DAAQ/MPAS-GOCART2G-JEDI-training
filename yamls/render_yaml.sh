@@ -27,6 +27,7 @@ sed -e "s|@ANA_DATE@|${ANA_DATE}|g" \
     -e "s|@MESH_RES@|${MESH_RES}|g" \
     -e "s|@NMEMBERS@|${NMEMBERS}|g" \
     -e "s|@LOC_PREFIX@|${LOC_PREFIX}|g" \
+    -e "s|@B_STRATEGY@|${B_STRATEGY}|g" \
     -e "s|@CASE_DATA@|${CASE_DATA}|g" \
     -e "s|@CRTM_COEFFS@|${CRTM_COEFFS}|g" \
     -e "s|@OBS_DIR@|${OBS_DIR}|g" \

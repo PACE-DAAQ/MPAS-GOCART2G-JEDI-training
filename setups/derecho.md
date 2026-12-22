@@ -26,6 +26,35 @@ Building takes about **1 hour** and needs several GB of disk space. Build in you
 not in your home directory, which is small.
 :::
 
+## Shortcut: use an existing build
+
+You only need your own build if you want to change JEDI or MPAS code. To run the tutorial, you can use a
+build that already exists on Derecho and **skip Steps 0–5**:
+
+| | |
+|---|---|
+| Build folder | `/glade/work/swei/mpas-gocart2g-jedi/mpas-bundle` |
+| Source | PACE-DAAQ/mpas-bundle, default branch `mpas-gocart2g` (commit `d52f5ee`), the same code Steps 1–5 build |
+| Compiler and libraries | GNU 12.4.0, spack-stack 1.9.3 (loaded by `env-setup/gnu-derecho.sh`) |
+| Settings | `Release`, single precision (`MPAS_DOUBLE_PRECISION=OFF`), test-data repositories skipped |
+
+This is the build the tutorial examples were tested with. Everyone on Derecho can read it.
+
+To use it, point `BUNDLE_DIR` at it and check that the executables are there:
+
+```bash
+export BUNDLE_DIR=/glade/work/swei/mpas-gocart2g-jedi/mpas-bundle
+ls $BUNDLE_DIR/build/bin/mpasjedi_hofx3d.x $BUNDLE_DIR/build/bin/mpasjedi_variational.x
+```
+
+Then go straight to [Step 6](#step6-environment).
+
+:::{warning}
+A shared build is **read-only for you**: never run `cmake` or `make` in it. Run the tutorial in your own run
+folder (the case settings put it in your scratch space). The build belongs to one person and can be updated or
+removed, so for longer projects build your own copy with the steps below.
+:::
+
 ## Step 0. One-time Git setup
 
 You need this only once per Derecho account.
@@ -168,23 +197,27 @@ repositories we skipped in Step 3, so they will fail or try to download data. Ru
 needed** for this tutorial.
 :::
 
+(step6-environment)=
 ## Step 6. Set up your environment for the rest of the tutorial
 
 Every time you open a new terminal to run the tutorial, do the following:
 
 ```bash
+# 0. Which build: your own (Steps 0-5) or the existing one (see "Shortcut" above)
+export BUNDLE_DIR=/glade/work/$USER/mpas-bundle
+# export BUNDLE_DIR=/glade/work/swei/mpas-gocart2g-jedi/mpas-bundle
+
 # 1. Load the JEDI environment (conda deactivated first!)
-source /glade/work/$USER/mpas-bundle/env-setup/gnu-derecho.sh
-export LD_LIBRARY_PATH=/glade/work/$USER/mpas-bundle/build/lib:$LD_LIBRARY_PATH
+source $BUNDLE_DIR/env-setup/gnu-derecho.sh
+export LD_LIBRARY_PATH=$BUNDLE_DIR/build/lib:$LD_LIBRARY_PATH
 
 # 2. Python packages and bindings needed by the IODA converters
 module load py-netcdf4 py-h5py py-pandas py-scipy py-pyhdf
-export PYTHONPATH=/glade/work/$USER/mpas-bundle/build/lib/python3.11:$PYTHONPATH
+export PYTHONPATH=$BUNDLE_DIR/build/lib/python3.11:$PYTHONPATH
 
 # 3. Tutorial case settings (paths, mesh, PBS resources)
 cd <your copy of the tutorial repository>
-export BUNDLE_DIR=/glade/work/$USER/mpas-bundle
-export TUTORIAL_CASE=60km
+export TUTORIAL_CASE=lowres       # or 60km
 source setups/case_settings.sh
 ```
 
@@ -198,6 +231,7 @@ Two details matter here:
 :::{admonition} What you learned
 :class: tip
 * A **bundle** builds all the JEDI components (oops, ioda, ufo, crtm, saber, …) plus MPAS-GOCART2G together.
+* To only run the tutorial, you can use an existing build: set `BUNDLE_DIR` to it and go to Step 6.
 * Configure with `cmake` on a **login node** (it needs the internet); compile with `make` on a **compute node**.
 * You can skip the test-data repositories: the tutorial doesn't need them.
 * Always load `gnu-derecho.sh` with conda **deactivated**.

@@ -85,8 +85,14 @@ $$
 | $\boldsymbol{\Sigma}$ | background-error **standard deviations** of each species at each grid point | `saber outer blocks` → `StdDev` (file `mpas.stddev.nc`) |
 | $\mathbf{C}$ | **correlations**: smooth bell-shaped functions with given horizontal/vertical length scales | `saber central block` → `BUMP_NICAS` |
 
-Our static $\mathbf{B}$ is **univariate** (`multivariate strategy: univariate`): each species is corrected on its own,
-with no link between, say, dust and sulfate.
+Our static $\mathbf{B}$ has **no correlation between species**: each species is corrected on its own,
+with no link between, say, dust and sulfate. BUMP can store this in two ways, and the YAML must say
+which one was used when the B files were built (`multivariate strategy`, set by the case settings):
+
+| Strategy | What the B files contain | Used by |
+|---|---|---|
+| `univariate` | one correlation operator per species, each with its own length scales | 60 km case |
+| `duplicated` | one correlation operator shared by all species | low-resolution case |
 
 ```yaml
 background error:
@@ -99,7 +105,7 @@ background error:
         data directory: <case data>/bump/static
         files prefix: mpas
       drivers:
-        multivariate strategy: univariate
+        multivariate strategy: univariate    # or duplicated: must match how the B files were built
         read local nicas: true
       grids:
       - model:
@@ -169,7 +175,7 @@ background error:
   members from template:
     template:
       date: *analysisDate
-      filename: <case data>/ens/mem%iMember%/mpasout.2024-08-13_00.00.00.nc
+      filename: <case data>/ens/mem%iMember%/mpasout.<date>.nc
       stream name: ensemble
       state variables: [ ...meteorology + 20 aerosol species... ]
     pattern: "%iMember%"
@@ -207,7 +213,7 @@ Both configurations are in the `yamls/` folder of this repository. They are **id
 | `background error` | **B**: static (`3dvar_aod.yaml`) or ensemble (`3denvar_aod.yaml`) |
 | `observations` | OCI 550 nm is **assimilated**; AERONET is `monitoring only: true`: H(x) is computed but the data do not affect the analysis, so AERONET is an independent check |
 | `variational` | the minimizer and the inner/outer loops |
-| `output` | where to write the analysis (`an/an.2024-08-13_00.00.00.nc`) |
+| `output` | where to write the analysis (`an/an.<date>.nc`) |
 
 The OCI observer also has more **QC filters** than in the H(x) example:
 
@@ -242,19 +248,25 @@ done
 Open `3dvar_aod.log` (or `3denvar_aod.log`) and look for these lines:
 
 ```text
-CostJo   : Nonlinear Jo(oci_uaa_aod) = 21172.4, nobs = 29431, Jo/n = 0.719391, err = 0.0480238
-  Quadratic cost function: J   ( 0) = 21172.39933250316
+CostJo   : Nonlinear Jo(oci_uaa_aod) = 39511.8, nobs = 47839, Jo/n = 0.825932, err = 0.145926
+CostJo   : Nonlinear Jo(aeronet_aod) = 2.56999e+06, nobs = 42111, Jo/n = 61.0289, err = 0.02 (Monitoring only)
+  Quadratic cost function: J   ( 0) = 39511.76888680848
   ...
-  Norm reduction (33) = 0.0008410987330927949
-  Quadratic cost function: J   (33) = 10072.70402000316
-CostJo   : Nonlinear Jo(oci_uaa_aod) = 8578.25, nobs = 29431, Jo/n = 0.29147, err = 0.0480238
+  Norm reduction (32) = 0.0009545281395427085
+  Quadratic cost function: J   (32) = 17016.42708993348
+CostJo   : Nonlinear Jo(oci_uaa_aod) = 13938.3, nobs = 47839, Jo/n = 0.291359, err = 0.145926
 Run: Finishing oops::Variational<MPAS, UFO and IODA observations> with status = 0
 ```
 
-(These numbers are from a 60 km test run; yours will differ.)
+(These lines are from the 120 km case with 3DEnVar. Your numbers should be very close; with the 60 km case they differ.)
 
 * `nobs`: how many observations were assimilated after QC.
 * **$J$ decreases** during the inner loop, and `Norm reduction` falls below `gradient norm reduction` (1e-3).
+  If it does not, the minimization stops after `ninner` iterations (60). The 120 km 3DVar run does this, but
+  $J$ hardly changes over the last 30 iterations, so the result is fine.
+* **AERONET's large `Jo/n` is not a problem.** AERONET is `monitoring only`: JEDI computes H(x), O − B and O − A
+  for it but leaves it out of $J$ (the line ends with `(Monitoring only)`). Its `Jo/n` is large because the AERONET
+  files give a very small error, 0.02. Use the AERONET O − B and O − A below as an independent check instead.
 * **$J_o$ after** the minimization is smaller than before: the analysis is closer to the observations.
 * **$J$ at the minimum divided by `nobs`** is a quick check of the error statistics: when $\mathbf{B}$ and $\mathbf{R}$
   are well tuned it is close to **0.5**. Much larger values suggest the errors are too small (or the data are biased);
@@ -272,8 +284,8 @@ The files in `diag/` have the same groups as the H(x) output, but with a number 
 | `EffectiveError0`, `EffectiveError1` | observation error used |
 
 ```python
-import numpy as np, xarray as xr
-f = xr.open_datatree('diag/diag_oci_uaa_aod_2024081300.h5')
+import os, numpy as np, xarray as xr
+f = xr.open_datatree(f"diag/diag_oci_uaa_aod_{os.environ['ANA_YMDH']}.h5")   # ANA_YMDH comes from case_settings.sh
 ok   = f['EffectiveQC0']['aerosolOpticalDepth'].sel(Channel=4).values == 0
 omb  = f['ombg']['aerosolOpticalDepth'].sel(Channel=4).values[ok]
 oma  = f['oman']['aerosolOpticalDepth'].sel(Channel=4).values[ok]
@@ -291,8 +303,8 @@ on every level:
 
 ```bash
 module load nco
-ncdiff -v mass_fraction_of_dust001_in_air an/an.2024-08-13_00.00.00.nc \
-       $CASE_DATA/bg/mpasout.2024-08-13_00.00.00.nc  increment_du001.nc
+ncdiff -v mass_fraction_of_dust001_in_air an/an.${ANA_FILEDATE}.nc \
+       $CASE_DATA/bg/mpasout.${ANA_FILEDATE}.nc  increment_du001.nc
 ```
 
 ## Exercises

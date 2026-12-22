@@ -14,6 +14,8 @@ _aod crtm operator: &aodCRTM
     EndianType: little_endian
     AerosolCoeff_File: AerosolCoeff.nc4
     AerosolCoeff_Format: netCDF
+    SpcCoeff_Format: netCDF                  # v.<sensor>.SpcCoeff.nc (default is Binary)
+    TauCoeff_Format: netCDF                  # v.<sensor>.TauCoeff.nc (default is Binary)
     AerosolOption: aerosols_gocart2g_mpas
     model units coeff: 1e9
 
@@ -79,7 +81,7 @@ cost function:
           data directory: @CASE_DATA@/bump/static
           files prefix: mpas
         drivers:
-          multivariate strategy: univariate     # no correlation between different species
+          multivariate strategy: @B_STRATEGY@   # univariate or duplicated: either way no correlation between species
           read local nicas: true
         grids:
         - model:

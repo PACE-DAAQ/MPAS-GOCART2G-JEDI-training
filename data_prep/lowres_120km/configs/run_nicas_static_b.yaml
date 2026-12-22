@@ -1,0 +1,87 @@
+# Static B (NICAS) for the 120 km tutorial case: 20 GOCART2G aerosol species, univariate.
+# One correlation operator shared by all species ('duplicated': no cross-species correlation),
+# explicit support radii = r5/r6 60 km aerosol NMC medians (rh ~1.16e6 m, rv ~1.7e3 m) x 1.41 (BUMP support/length-scale ratio)
+geometry:
+  nml_file: ./namelist.atmosphere_120km
+  streams_file: ./streams.atmosphere_120km
+  deallocate non-da fields: true
+  bump vunit: avgheight
+background:
+  state variables: &vars [ mass_fraction_of_hydrophobic_black_carbon_in_air, mass_fraction_of_hydrophilic_black_carbon_in_air, mass_fraction_of_hydrophobic_brown_carbon_in_air, mass_fraction_of_hydrophilic_brown_carbon_in_air, mass_fraction_of_hydrophobic_organic_carbon_in_air, mass_fraction_of_hydrophilic_organic_carbon_in_air, mass_fraction_of_dust001_in_air, mass_fraction_of_dust002_in_air, mass_fraction_of_dust003_in_air, mass_fraction_of_dust004_in_air, mass_fraction_of_dust005_in_air, mass_fraction_of_sea_salt001_in_air, mass_fraction_of_sea_salt002_in_air, mass_fraction_of_sea_salt003_in_air, mass_fraction_of_sea_salt004_in_air, mass_fraction_of_sea_salt005_in_air, mass_fraction_of_sulfate_in_air, mass_fraction_of_nitrate001_in_air, mass_fraction_of_nitrate002_in_air, mass_fraction_of_nitrate003_in_air ]
+  filename: /glade/derecho/scratch/swei/tutorial_lowres/case120/bg/mpasout.2024-07-22_18.00.00.nc
+  date: &date '2024-07-22T18:00:00Z'
+  stream name: control
+  transform model to analysis: false
+background error:
+  covariance model: SABER
+  saber central block:
+    saber block name: BUMP_NICAS
+    active variables: *vars
+    calibration:
+      io:
+        data directory: ./nicas
+        files prefix: mpas
+      drivers:
+        multivariate strategy: duplicated
+        compute nicas: true
+        write local nicas: true
+        write global nicas: true
+        write nicas grids: true
+        internal dirac test: true
+      grids:
+      - model:
+          variables: *vars
+      nicas:
+        resolution: 8
+        max horizontal grid size: 40962
+        explicit length-scales: true
+        horizontal length-scale:
+        - groups: [common]
+          value: 1640.0e3
+        vertical length-scale:
+        - groups: [common]
+          value: 2.4e3
+      dirac:
+      - longitude: -120.0
+        latitude: 57.0
+        level: 36
+        variable: mass_fraction_of_hydrophilic_organic_carbon_in_air
+      - longitude: -120.0
+        latitude: 57.0
+        level: 36
+        variable: mass_fraction_of_dust001_in_air
+      - longitude: 10.0
+        latitude: 22.0
+        level: 36
+        variable: mass_fraction_of_hydrophilic_organic_carbon_in_air
+      - longitude: 10.0
+        latitude: 22.0
+        level: 36
+        variable: mass_fraction_of_dust001_in_air
+      - longitude: 110.0
+        latitude: 35.0
+        level: 36
+        variable: mass_fraction_of_hydrophilic_organic_carbon_in_air
+      - longitude: 110.0
+        latitude: 35.0
+        level: 36
+        variable: mass_fraction_of_dust001_in_air
+      - longitude: -20.0
+        latitude: -15.0
+        level: 36
+        variable: mass_fraction_of_hydrophilic_organic_carbon_in_air
+      - longitude: -20.0
+        latitude: -15.0
+        level: 36
+        variable: mass_fraction_of_dust001_in_air
+      output model files:
+      - parameter: nicas_norm
+        file:
+          filename: ./nicas/mpas.nicas_norm.nc
+          date: *date
+          stream name: control
+      - parameter: dirac_nicas
+        file:
+          filename: ./nicas/mpas.dirac_nicas.nc
+          date: *date
+          stream name: control

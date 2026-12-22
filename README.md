@@ -46,16 +46,15 @@ It is written for students and new users: no prior experience with data assimila
 
 ## Choosing the case
 
-All run commands read their settings from **`setups/case_settings.sh`**. Right now the tutorial uses a **60 km**
-global mesh. A **low-resolution** case that runs in a few minutes on one node is coming soon; when it is ready you will
-switch with
+All run commands read their settings from **`setups/case_settings.sh`**. There are two cases: a **60 km** global
+mesh (`60km`) and a **low-resolution 120 km** mesh (`lowres`) that runs in a few minutes on one node. Pick one with
 
 ```bash
-export TUTORIAL_CASE=lowres
+export TUTORIAL_CASE=lowres      # or 60km
 source setups/case_settings.sh
 ```
 
-and nothing else in the instructions changes.
+and nothing else in the instructions changes. The low-resolution case is the default and the one to use in a classroom.
 
 ## Repository layout
 
