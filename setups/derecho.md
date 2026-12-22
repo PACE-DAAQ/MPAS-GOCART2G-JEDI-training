@@ -22,8 +22,8 @@ The `mpas-gocart2g` branch (the default branch) pins every component to a tested
 `gocartMPAS` (`main`) and `ioda-converters` (`develop`), which follow their latest versions.
 
 :::{important}
-Building takes about **1 hour** and needs several GB of disk space. Build in your `/glade/work` space,
-not in your home directory, which is small.
+Compiling takes about **10–15 minutes** on 32 cores (about 20 GB of memory) and needs several GB of disk
+space. Build in your `/glade/work` space, not in your home directory, which is small.
 :::
 
 ## Shortcut: use an existing build
@@ -137,7 +137,10 @@ instead of your password.
 ## Step 4. Compile (on a compute node)
 
 Compiling uses a lot of memory and CPU, which login nodes don't allow, so compile on a compute node.
-You have two options. Replace `<project_code>` with your Derecho project code.
+You have two options; both use the **`develop` queue**, which is meant for short jobs like this and usually starts
+quickly. Replace `<project_code>` with your Derecho project code.
+
+A test build used 32 cores, about 20 GB of memory (we ask for 48 GB to be safe) and 10 minutes.
 
 ### Option A: batch job (recommended)
 
@@ -145,7 +148,7 @@ The bundle includes a helper that writes a PBS job script for you:
 
 ```bash
 cd /glade/work/$USER/mpas-bundle/build
-bash ../env-setup/run_make.bundle.sh -A <project_code> -c gnu -n   # -n: write make.pbs.sh, don't submit yet
+bash ../env-setup/run_make.bundle.sh -A <project_code> -c gnu -q develop -n   # -n: write make.pbs.sh, don't submit yet
 ```
 
 Before submitting, make two small fixes to the generated `make.pbs.sh`:
@@ -153,10 +156,10 @@ Before submitting, make two small fixes to the generated `make.pbs.sh`:
 ```bash
 # 1. start the job in the build folder (PBS otherwise starts in your home directory)
 sed -i 's|^date$|date\ncd $PBS_O_WORKDIR|' make.pbs.sh
-# 2. give the build more time than the default 1 hour
-sed -i 's|walltime=01:00:00|walltime=03:00:00|' make.pbs.sh
+# 2. ask for 48 GB of memory instead of the default 32 GB
+sed -i 's|mem=32GB|mem=48GB|' make.pbs.sh
 
-grep -n 'walltime\|PBS_O_WORKDIR' make.pbs.sh    # check both changes are there
+grep -n 'select\|PBS -q\|PBS_O_WORKDIR' make.pbs.sh    # check: mem=48GB, -q develop, cd $PBS_O_WORKDIR
 qsub make.pbs.sh
 ```
 
@@ -166,13 +169,20 @@ Check the job with `qstat -u $USER`. It can take up to 30 seconds after `qsub` b
 
 ### Option B: interactive session
 
+Load the environment and go to the build folder **before** asking for the session: `-V` copies your current
+environment (the loaded modules) into the session, and `$PBS_O_WORKDIR` is the folder you ran `qsub` from.
+
 ```bash
-qsub -A <project_code> -N build-mpas-bundle -q main -l walltime=02:00:00 -l select=1:ncpus=32 -I
-# ... wait for the session to start, then:
 source /glade/work/$USER/mpas-bundle/env-setup/gnu-derecho.sh
 cd /glade/work/$USER/mpas-bundle/build
-make -j32
+qsub -V -A <project_code> -N build-mpas-bundle -q develop -l walltime=01:00:00 -l select=1:ncpus=32:mem=48GB -I
+# ... wait for the session to start, then:
+cd $PBS_O_WORKDIR
+make -j32 2>&1 | tee log.make
 ```
+
+`tee` shows the compiler output on the screen and also saves it in `log.make`, so you can search it for
+`error` if the build stops.
 
 ## Step 5. Check the build
 
