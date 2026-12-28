@@ -33,7 +33,8 @@ It is written for students and new users: no prior experience with data assimila
 
 | Section | You will learn to … |
 |---|---|
-| [Building on Derecho](setups/derecho.md) | build **PACE-DAAQ/mpas-bundle** (JEDI + MPAS-GOCART2G) and set up your environment |
+| [Use the existing build](setups/existing_build.md) | set up your environment with the mpas-bundle build that already exists on Derecho |
+| [Build your own](setups/derecho.md) | (optional) build **PACE-DAAQ/mpas-bundle** (JEDI + MPAS-GOCART2G) yourself |
 | [IODA and converters](obs/ioda_format_converters.ipynb) | understand the IODA observation format and convert PACE, VIIRS, MODIS, AERONET and CALIOP aerosol data |
 | [UFO and H(x)](ufo/hofx_aod.md) | simulate AOD from the model with CRTM, choose an aerosol look-up table, and compute O − B |
 | [3DVar and 3DEnVar](da/variational.md) | run variational DA with a static or an ensemble background-error covariance and check the result |
@@ -42,7 +43,7 @@ It is written for students and new users: no prior experience with data assimila
 
 * A Derecho account and a project code to charge jobs to.
 * Basic Linux shell skills (`cd`, `ls`, editing a file) and a little Python.
-* About 10 GB of free space in `/glade/work/$USER` for the build, and room in `/glade/derecho/scratch/$USER` for runs.
+* Room in `/glade/derecho/scratch/$USER` for runs (plus roughly 30 GB in `/glade/work/$USER` if you build your own mpas-bundle).
 
 ## Choosing the case
 
@@ -60,7 +61,8 @@ and nothing else in the instructions changes. The low-resolution case is the def
 
 ```text
 setups/case_settings.sh     case settings (paths, mesh, PBS resources): the one file to edit to switch cases
-setups/derecho.md           how to build mpas-bundle on Derecho
+setups/existing_build.md    how to use the existing mpas-bundle build and set up your environment
+setups/derecho.md           how to build your own mpas-bundle on Derecho
 obs/                        IODA page (notebook), sample raw inputs (obs/inputs) and converted files (obs/ioda)
 ufo/hofx_aod.md             UFO, H(x) and the CRTM aerosol look-up tables
 da/variational.md           3DVar and 3DEnVar

@@ -10,8 +10,9 @@ project:
     - data_prep/**
   toc:
     - file: README.md
-    - title: Running JEDI on Derecho
+    - file: setups/mpas_bundle.md
       children:
+        - file: setups/existing_build.md
         - file: setups/derecho.md
     - title: MPAS-GOCART2G-JEDI hands-on examples
       children:

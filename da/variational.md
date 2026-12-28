@@ -224,7 +224,7 @@ The OCI observer also has more **QC filters** than in the H(x) example:
 
 ## 6. Run 3DVar and 3DEnVar
 
-Set up your environment ([Step 6 of the build page](../setups/derecho.md#step-6-set-up-your-environment-for-the-rest-of-the-tutorial)), then:
+Set up your environment ([the environment set-up](../setups/existing_build.md#setup-environment)), then:
 
 ```bash
 TUTORIAL=<your copy of the tutorial repository>

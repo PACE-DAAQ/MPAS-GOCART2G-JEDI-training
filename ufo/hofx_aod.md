@@ -216,7 +216,7 @@ better. Always check the product documentation before choosing `minvalue`/`maxva
 
 ## 6. Run H(x) on Derecho
 
-Set up your environment ([Step 6 of the build page](../setups/derecho.md#step-6-set-up-your-environment-for-the-rest-of-the-tutorial)),
+Set up your environment ([the environment set-up](../setups/existing_build.md#setup-environment)),
 then:
 
 ```bash
