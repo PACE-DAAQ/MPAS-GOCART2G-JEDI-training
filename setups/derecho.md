@@ -27,7 +27,7 @@ read access to it. Without it, `cmake` stops with an authentication error when i
 
 :::{important}
 Compiling takes about **10–15 minutes** on 32 cores (about 20 GB of memory). Have at least **30 GB** of free
-disk space (an estimate), mostly for the test data downloaded in Step 3. Build in your `/glade/work` space, not in your home directory, which is small.
+disk space: about 26 GB after Step 3, mostly test data, plus about 2 GB for the compiled build. Build in your `/glade/work` space, not in your home directory, which is small.
 :::
 
 ## Step 0. One-time Git setup
@@ -111,9 +111,10 @@ The tarballs are older releases than the pinned repositories, so some ctests may
 when the build is fine. The tutorial itself runs the same with either option.
 
 **Both options** also download the CRTM coefficient tarball for the ufo tests (9.6 GB) into
-`mpas-bundle/test-data-release/`, where it takes up about 21 GB once unpacked. With option A, expect roughly
-**30 GB** of disk use in total and **25–40 minutes** for this step, most of it the CRTM download. These two
-numbers are estimates; the time depends on the network.
+`mpas-bundle/test-data-release/`. The tarball and its unpacked files take up about 21 GB together. In our test
+on a Derecho login node, option A took **19 minutes** and used **26 GB** in total. Unpacking the CRTM files
+(about 8 minutes) and cloning `ufo-data` (about 5 minutes) took the most time, so `cmake` can look stuck there;
+let it run. Your time will depend on the network and file system.
 
 Other settings you don't need to change:
 
@@ -124,8 +125,8 @@ Other settings you don't need to change:
 A successful configuration ends with lines like:
 
 ```text
--- Configuring done
--- Generating done
+-- Configuring done (1097.7s)
+-- Generating done (20.1s)
 -- Build files have been written to: /glade/work/<user>/mpas-bundle/build
 ```
 
