@@ -1,0 +1,30 @@
+#!/bin/bash
+# Generic PBS job for the tutorial's JEDI applications (HofX3D, 3DVar, 3DEnVar).
+# The resources come from setups/case_settings.sh, so the same script works for
+# every case. Submit it from your run directory, e.g.:
+#
+#   qsub -A <project_code> -l "$PBS_SELECT" -l walltime=$PBS_WALLTIME \
+#        -v BUNDLE_DIR=$BUNDLE_DIR,EXE=mpasjedi_hofx3d.x,YAML=hofx3d_aod.yaml \
+#        <tutorial>/jobs/run_jedi.pbs
+#
+#PBS -N jedi-tutorial
+#PBS -q main
+#PBS -l job_priority=regular
+#PBS -j oe
+
+set -u
+cd "$PBS_O_WORKDIR"
+
+source "$BUNDLE_DIR/env-setup/gnu-derecho.sh"
+export LD_LIBRARY_PATH=$BUNDLE_DIR/build/lib:$LD_LIBRARY_PATH
+export OMP_NUM_THREADS=1
+export FI_CXI_RX_MATCH_MODE=hybrid          # avoids rare MPI hangs on Derecho's network
+ulimit -s unlimited
+
+log=${YAML%.yaml}.log
+echo "Running $EXE with $YAML in $(pwd)"; date
+mpiexec "$BUNDLE_DIR/build/bin/$EXE" "$YAML" "$log"
+status=$?
+date
+grep 'Run: Finishing oops' "$log" || echo "JEDI did not finish normally: see $log"
+exit $status

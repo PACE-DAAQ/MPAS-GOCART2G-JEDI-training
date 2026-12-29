@@ -1,0 +1,20 @@
+#!/bin/bash
+#PBS -N remap_ens120
+#PBS -A NMMM0087
+#PBS -q main
+#PBS -l job_priority=regular
+#PBS -l select=1:ncpus=128:mem=235GB
+#PBS -l walltime=02:00:00
+#PBS -j oe
+# Remap the 60 r6_oci ensemble members (2024-07-22 18Z) from 60 km to 120 km.
+cd $PBS_O_WORKDIR
+SRC=/glade/derecho/scratch/syha/pace_cycling_2024/commonB/r6_60_cyc/2024072212
+PY=/glade/work/swei/conda-envs/swei/bin/python
+date
+seq -w 1 60 | sed 's/^/0/;s/^0\(...\)$/\1/' | xargs -P 15 -I{} bash -c '
+  m=mem{}; mkdir -p ens/$m
+  '$PY' remap_mpas_state.py map_60km_to_120km_conserve.nc '$SRC'/$m/mpasout.2024-07-22_18.00.00.nc \
+     /glade/campaign/ncar/nmmm0081/Data/MPASJEDI_TUTORIAL_202509_NCAR/MPAS_namelist_stream_physics_files/x1.40962.invariant.nc \
+     ens/$m/mpasout.2024-07-22_18.00.00.nc > ens/$m/remap.log 2>&1 && echo "$m ok" || echo "$m FAILED"'
+date
+echo "members written: $(ls ens/mem*/mpasout.2024-07-22_18.00.00.nc | wc -l)"
